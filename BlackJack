@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defult's Casino</title>
+<style>
+    body {
+        background: green;
+        font-family: Arial, sans-serif;
+        color: white;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+    }
+    h1 {
+        margin-top: 20px;
+        font-size: 3em;
+        color: gold;
+        text-shadow: 2px 2px 4px black;
+    }
+    #game {
+        margin-top: 20px;
+    }
+    #chips {
+        font-size: 1.5em;
+        margin: 10px 0;
+    }
+    #cards {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin: 20px 0;
+    }
+    .card {
+        width: 80px;
+        height: 120px;
+        background: white;
+        color: black;
+        border-radius: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 2em;
+        box-shadow: 2px 2px 10px black;
+        transition: transform 0.3s ease;
+    }
+    .chip {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        margin: 5px;
+        background: red;
+        box-shadow: 2px 2px 5px black;
+        animation: drop 0.5s ease;
+    }
+    @keyframes drop {
+        0% { transform: translateY(-50px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 1; }
+    }
+    button {
+        padding: 10px 20px;
+        font-size: 1.2em;
+        margin: 10px;
+        cursor: pointer;
+        border-radius: 5px;
+        border: none;
+        background: gold;
+        color: black;
+        font-weight: bold;
+    }
+    button:hover {
+        background: orange;
+    }
+</style>
+</head>
+<body>
+<h1>Defult's Casino</h1>
+<div id="chips">Chips: 1000</div>
+<div id="cards"></div>
+<div id="controls">
+    <button onclick="deal()">Deal</button>
+    <button onclick="hit()">Hit</button>
+    <button onclick="stand()">Stand</button>
+</div>
+<div id="message"></div>
+<button id="replay" style="display:none;" onclick="replay()">Replay</button>
+
+<script>
+let chips = 1000;
+let bet = 100;
+let playerCards = [];
+let dealerCards = [];
+let playerTurn = true;
+let deck = [];
+
+const suits = ["♠", "♥", "♦", "♣"];
+const values = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+
+function createDeck() {
+    deck = [];
+    for(let suit of suits){
+        for(let value of values){
+            deck.push({suit, value});
+        }
+    }
+    deck = deck.sort(() => Math.random() - 0.5);
+}
+
+function cardValue(card) {
+    if(["J","Q","K"].includes(card.value)) return 10;
+    if(card.value === "A") return 11;
+    return parseInt(card.value);
+}
+
+function total(cards){
+    let sum = 0;
+    let aces = 0;
+    for(let card of cards){
+        sum += cardValue(card);
+        if(card.value === "A") aces++;
+    }
+    while(sum > 21 && aces > 0){
+        sum -= 10;
+        aces--;
+    }
+    return sum;
+}
+
+function displayCards(){
+    const cardsDiv = document.getElementById("cards");
+    cardsDiv.innerHTML = "";
+    playerCards.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.textContent = c.value + c.suit;
+        div.style.transform = "rotate("+ (Math.random()*20-10) +"deg)";
+        cardsDiv.appendChild(div);
+    });
+    dealerCards.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.textContent = c.value + c.suit;
+        div.style.transform = "rotate("+ (Math.random()*20-10) +"deg)";
+        cardsDiv.appendChild(div);
+    });
+}
+
+function deal(){
+    if(chips < bet){
+        document.getElementById("message").innerText = "Not enough chips!";
+        return;
+    }
+    playerTurn = true;
+    playerCards = [];
+    dealerCards = [];
+    createDeck();
+    chips -= bet;
+    playerCards.push(deck.pop());
+    playerCards.push(deck.pop());
+    dealerCards.push(deck.pop());
+    displayCards();
+    document.getElementById("chips").innerText = "Chips: " + chips;
+    document.getElementById("message").innerText = "";
+}
+
+function hit(){
+    if(!playerTurn) return;
+    playerCards.push(deck.pop());
+    displayCards();
+    if(total(playerCards) > 21){
+        playerTurn = false;
+        endRound();
+    }
+}
+
+function stand(){
+    playerTurn = false;
+    while(total(dealerCards) < 17){
+        dealerCards.push(deck.pop());
+    }
+    displayCards();
+    endRound();
+}
+
+function endRound(){
+    const playerTotal = total(playerCards);
+    const dealerTotal = total(dealerCards);
+    let msg = "";
+    if(playerTotal > 21){
+        msg = "Bust! You lose.";
+    } else if(dealerTotal > 21 || playerTotal > dealerTotal){
+        chips += bet * 2;
+        msg = "You win!";
+    } else if(playerTotal === dealerTotal){
+        chips += bet;
+        msg = "Push.";
+    } else {
+        msg = "You lose.";
+    }
+    document.getElementById("chips").innerText = "Chips: " + chips;
+    document.getElementById("message").innerText = msg;
+    if(chips <= 0){
+        document.getElementById("replay").style.display = "inline-block";
+    }
+}
+
+function replay(){
+    chips = 1000;
+    document.getElementById("chips").innerText = "Chips: " + chips;
+    document.getElementById("replay").style.display = "none";
+    document.getElementById("cards").innerHTML = "";
+    document.getElementById("message").innerText = "";
+}
+</script>
+</body>
+</html>
